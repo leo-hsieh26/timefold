@@ -53,14 +53,16 @@ Skills 應描述：
 - 處理流程及約束條件。
 - 預期行為與驗收標準。
 
-Agent 可以根據執行環境自行選擇技術，
-並生成所需的臨時程式碼。
+技術選擇分為兩個階段：
 
-不預先限制程式語言、AI 模型、
-資料庫、儲存格式或 UI Framework。
+- 討論期：作者與 AI 一起比較並決定演算法及技術，
+  不預先限制程式語言、AI 模型、資料庫、儲存格式或 UI Framework。
+- 定案後（handoff 完成時）：演算法與關鍵技術選擇固定寫入 Skills。
+  安裝者的 Agent 依規格執行，不自行替換。
 
 程式碼可以是執行過程中的產物，
 而不一定是專案的主要維護資產。
+是否在 repo 附上參考實作或驗證腳本，留待 Phase 3 討論。
 
 ## Expected User Experience
 
@@ -225,12 +227,38 @@ README 應優先展示使用方式及實際成果，
 
 - Local-first.
 - Agent-agnostic.
-- Technology-agnostic.
+- 討論期不預設技術；定案後，演算法與關鍵技術選擇固定寫入 Skills，
+  安裝者的 Agent 依規格執行，不自行替換。
 - 不依賴專案作者提供的雲端運算服務。
 - 不以商業化或大型監控系統為目標。
 - 優先保持簡單、可移植及可探索性。
 - 避免不必要的固定技術架構。
 - 尊重原始研究，避免 AI 自行補造研究內容。
+
+## Definition of Done（最終目標）
+
+作者在其他機器上，或其他人在自己的機器上，
+能以安裝的方式取得 TimeFold Skills，並成功執行 demo。
+
+因此需要滿足：
+
+1. 一行安裝：以 Agent Skills 格式發布（每個 skill 是一個含 `SKILL.md` 的資料夾），
+   可透過例如 Claude Code 的 `/plugin marketplace add leo-hsieh26/timefold` 安裝。
+   repo 結構（例如 `skills/` 與 plugin 設定檔）應在 Phase 4 定案。
+2. 不依賴論文 PDF：PDF 不在 repo 中。
+   從論文整理出的演算法、數學式及資料結構，
+   須濃縮成 Skills 內附的參考文件，並保留原文頁碼作為出處。
+   `docs/thesis/knowledge/` 是這些參考文件的原始素材。
+   引用論文內容涉及學校論文授權，須在 Phase 6 前確認。
+3. 穩定重現：Skills 須包含環境檢查（例如 Python、ffmpeg）、
+   明確的資料契約，以及 Agent 可自行判斷成敗的驗收標準。
+4. 公開 demo 影片：使用可以開放授權釋出的影片，
+   並附預期結果（例如物件數量、濃縮後長度）供比對。
+5. 最低硬體：僅有 CPU 的一般筆電須能跑完 demo，GPU 只作為加速選項。
+6. 驗收方式：在乾淨的環境（另一台機器、全新帳號或容器）實測，
+   最好再加上另一種 Agent。
+   只依靠 Skills，從安裝一路完成到 Dashboard 開啟，才算完成。
+   此為 Phase 5 的正式驗收標準。
 
 ## First Action
 
@@ -329,6 +357,15 @@ docs/thesis/
 4. HTML 交付方式：本機檔案（`docs/thesis/thesis.html`）、
    私人網頁連結，或兩者都要。
 5. 是否需要原始 PDF 頁面與抽取結果左右並排的 HTML 對照頁。
+
+以下與 Definition of Done 有關，可留到 Phase 3 討論：
+
+6. 至少要支援並實測哪些 Agent：只支援 Claude Code，
+   或 Codex、Gemini CLI 等也要實測。
+7. 實際程式碼：只附規格，每次由 Agent 依規格產生；
+   或附參考實作或驗證腳本（例如檢查輸出是否符合資料契約）。
+8. 程式語言與套件是否一併固定（例如 Python + OpenCV + ffmpeg）。
+9. Demo 影片：是否有作者自行拍攝、可以公開的影片。
 
 ### Next Action
 
