@@ -1,0 +1,9 @@
+# Original thesis PDF (not published; see handoff.md)
+docs/*.pdf
+
+# OS
+.DS_Store
+
+# Local environments and caches
+.venv/
+__pycache__/
