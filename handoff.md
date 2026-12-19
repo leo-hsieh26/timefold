@@ -242,6 +242,98 @@ README 應優先展示使用方式及實際成果，
 
 不要直接進入產品實作。
 
+## Current Status（2026-12-20）
+
+### 溝通
+
+- 一律使用繁體中文回覆。技術名詞與程式識別字維持原文。
+- CLAUDE.md 等討論完成後再製作。
+
+### Repository
+
+- GitHub: https://github.com/leo-hsieh26/timefold （公開）
+- 論文 PDF 列入 `.gitignore`，不納入版本控制。
+  需自行將 PDF 放到 `docs/` 才能進行 Phase 1。
+- 論文 PDF 的公開授權留待 Phase 6 確認。
+
+### Phase 1 — PDF 檢查結果
+
+檔案：`docs/基於三維空間軌跡投影分群及物件分類之視訊濃縮技術.pdf`
+
+- Word 2013 直接輸出，Tagged PDF，共 106 頁，非掃描檔，不需要 OCR。
+- 中文內文（標楷體、新細明體）帶有 Unicode，可正確抽出。
+- 數學式為 Word 方程式（Cambria Math）：符號可抽出，
+  但分數、Σ 上下限、下標的排版會亂掉（例：式 3.10）。
+- 虛擬碼（演算法 3-x）為文字，可抽出，但縮排與下標需整理。
+- 約 330 張嵌入圖片；流程圖與示意圖的內容須看圖解讀。
+- 頁碼有偏移：論文印刷第 59 頁 = PDF 第 72 頁，需建立對照表。
+- 誌謝日期為「2014/7/30」，封面為「民國 104 年（2015）7 月 30 日」。
+  依原文記錄，標記為待確認。
+
+### Phase 1 — 推薦方案（待作者確認）
+
+混合式三層架構：
+
+1. 原文層：poppler（`pdftotext`、`pdfimages`、`pdftoppm`，本機已安裝）。
+   逐頁原文，不經 AI 模型，作為「論文明確記載內容」的依據。
+2. 結構層：MinerU。擅長中文學術文件、數學式（轉 LaTeX）與表格，
+   並保留每個區塊的頁碼。取捨：模型數 GB；AGPL，但只使用轉換結果。
+3. 驗證層：核心數學式與演算法（MO、GTS、三維軌跡投影分群、
+   Attributes Search）逐一與頁面影像比對。
+   AI 看圖解讀的內容標註「AI 解讀」。
+
+備案：Docling（MIT、較輕量）。
+不採用：Marker（中文與數學式佐證較少、GPL 與權重限制）、
+Anthropic `pdf` skill（通用抽取，數學式與結構較弱）、
+只用 poppler（過度依賴 AI 解讀）。
+
+尚未找到針對中文論文數學式的獨立評測，
+因此先在數學式較多的 PDF 第 72–76 頁試跑，比對後再處理全文。
+
+### 預期產出
+
+```
+docs/thesis/
+  pages/p001.md …        # 原文層（PDF 頁碼＋論文印刷頁碼）
+  structured/            # MinerU 輸出（Markdown + LaTeX + content_list.json）
+  figures/               # 圖片（依圖號與頁碼命名）
+  knowledge/             # 依章節整理（Phase 2 使用）
+  page-map.md            # PDF 頁 ↔ 印刷頁 ↔ 章節 ↔ 圖表
+  issues.md              # 解析錯誤、不確定內容、缺失資訊（主要給作者審閱）
+```
+
+另外會產出：
+
+- 整合版論文 Markdown：數學式可正常顯示、圖片放回原位、每段附原文頁碼。
+  此檔為唯一的正本，討論後的修正都寫回這裡。
+- 整合版論文 HTML：由 Markdown 產生。
+  - KaTeX 打包進檔案，離線可用。
+  - 依來源區分內容：論文原文、作者補充、AI 解讀、待確認。
+  - 附章節目錄；可選擇點頁碼顯示原始 PDF 頁面影像。
+
+### 時間預估（Apple M2、16 GB）
+
+- MinerU 安裝與模型下載：15–40 分鐘。
+- 試跑第 72–76 頁：5–10 分鐘。
+- MinerU 處理全文：約 10–30 分鐘。
+- 整理與驗證（以第 3 章為主）：約 3–4 小時。
+- HTML 版：再加 30–60 分鐘。
+- 作者審閱 `issues.md` 的時間另計，視待確認項目多寡而定。
+
+### 待作者決定
+
+1. 工具組合：採用混合方案（poppler＋MinerU＋頁面影像比對），
+   或改用 Docling，或只用 poppler。
+2. MinerU 安裝位置：專案內 `.venv`（不納入 git）或專案外。
+3. 輸出結構：`docs/thesis/` 的結構是否可行。
+4. HTML 交付方式：本機檔案（`docs/thesis/thesis.html`）、
+   私人網頁連結，或兩者都要。
+5. 是否需要原始 PDF 頁面與抽取結果左右並排的 HTML 對照頁。
+
+### Next Action
+
+取得作者確認後，安裝 MinerU，並試跑 PDF 第 72–76 頁。
+
 ## Project Motto
 
 Don't fast-forward time. Fold it.
