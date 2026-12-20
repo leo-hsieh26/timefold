@@ -7,3 +7,6 @@ docs/*.pdf
 # Local environments and caches
 .venv/
 __pycache__/
+
+# Raw thesis extraction (not published; only abstracted knowledge goes to GitHub)
+docs/thesis/
