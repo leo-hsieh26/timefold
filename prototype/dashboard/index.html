@@ -2,65 +2,127 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>TimeFold</title>
+<title>TimeFold｜影片濃縮工作台</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>TimeFold <span class="motto">Don't fast-forward time. Fold it.</span></h1>
-  <div id="source-info"></div>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">TF</div>
+    <div><h1>TimeFold</h1><p>把不同時間發生的移動，折進同一段濃縮影片。</p></div>
+  </div>
+  <div id="source-info" class="source-pill" aria-live="polite">正在讀取影片資料…</div>
 </header>
-<main>
-  <section id="stage-wrap">
-    <div id="stage">
-      <canvas id="gl"></canvas>
-      <canvas id="overlay"></canvas>
-    </div>
-    <div id="transport">
-      <button id="play">⏸</button>
-      <input id="scrub" type="range" min="0" max="100" value="0" step="1">
-      <span id="clock">0 / 0</span>
-      <label>速度
-        <select id="speed">
-          <option value="0.5">0.5×</option><option value="1" selected>1×</option>
-          <option value="2">2×</option><option value="4">4×</option>
-        </select>
+
+<main class="workspace">
+  <section class="viewer-column" aria-label="影片濃縮工作區">
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="overview-copy">
+        <p class="eyebrow">影片濃縮工作台</p>
+        <h2 id="overview-title">一眼掌握原始影片中的所有移動</h2>
+        <p>調整疏密、篩選 Tube，或直接點擊畫面中的物件回看原始片段。</p>
+      </div>
+      <div class="metrics" aria-label="影片摘要">
+        <div class="metric"><span>原始長度</span><strong id="metric-source">—</strong></div>
+        <div class="metric metric-accent"><span>目前濃縮</span><strong id="metric-synopsis">—</strong></div>
+        <div class="metric"><span>縮短</span><strong id="metric-saving">—</strong></div>
+        <div class="metric"><span>Tube</span><strong id="metric-tubes">—</strong></div>
+      </div>
+    </section>
+
+    <section class="viewer-card">
+      <div class="viewer-heading">
+        <div><span class="live-dot" aria-hidden="true"></span><strong>濃縮預覽</strong><span id="viewer-status">所有 Tube</span></div>
+        <button id="roi-btn" class="button subtle" type="button" aria-pressed="false"><span aria-hidden="true">⌗</span> 框選 ROI</button>
+      </div>
+      <div id="roi-banner" class="mode-banner" hidden>
+        <span><strong>ROI 框選模式</strong>｜在影片上拖曳出矩形範圍，按 Esc 取消。</span>
+        <button id="roi-cancel" class="text-button" type="button">取消框選</button>
+      </div>
+      <div id="stage">
+        <canvas id="gl"></canvas>
+        <canvas id="overlay" aria-label="濃縮影片；可點擊 Tube 或框選 ROI"></canvas>
+        <div id="loading" class="loading-state"><span class="spinner" aria-hidden="true"></span><strong>正在準備濃縮畫面</strong><small>載入 Tube 與背景資料…</small></div>
+      </div>
+
+      <div id="transport" class="transport">
+        <button id="play" class="play-button" type="button" aria-label="暫停" title="播放／暫停（空白鍵）">Ⅱ</button>
+        <div class="timeline-wrap">
+          <input id="scrub" class="range timeline" type="range" min="0" max="100" value="0" step="1" aria-label="濃縮影片時間軸">
+          <div class="timeline-meta"><span id="clock">0:00.0 / 0:00.0</span><span id="frame-count">第 0 / 0 幀</span></div>
+        </div>
+        <label class="speed-control"><span>速度</span>
+          <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+        </label>
+      </div>
+      <p class="shortcut-hint"><kbd>Space</kbd> 播放／暫停　<kbd>←</kbd><kbd>→</kbd> 逐幀移動　<kbd>Shift</kbd> + 方向鍵一次 10 幀</p>
+    </section>
+
+    <section class="density-card" aria-labelledby="density-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">濃縮節奏</p><h2 id="density-title">疏密比例</h2></div>
+        <div id="ratio-value" class="ratio-badge">100% 疏</div>
+      </div>
+      <div class="density-control">
+        <div class="density-end"><strong>密</strong><small>更多重疊</small></div>
+        <input id="ratio" class="range density-range" type="range" min="0" max="1000" value="1000" step="1" aria-label="疏密比例，左側較密，右側較疏">
+        <div class="density-end right"><strong>疏</strong><small>更易辨識</small></div>
+      </div>
+      <div id="ratio-info" class="density-summary" aria-live="polite"></div>
+      <p class="fine-print">疏密比例控制所有 Tube 的開始位置；它不是指定影片長度。</p>
+    </section>
+
+    <div class="viewer-options">
+      <label class="switch-row">
+        <input type="checkbox" id="labels" checked><span class="switch" aria-hidden="true"></span>
+        <span><strong>顯示原始時間</strong><small>在每個 Tube 旁標示它出現在原始影片的時間</small></span>
       </label>
-    </div>
-    <div id="density">
-      <span>密</span>
-      <input id="ratio" type="range" min="0" max="1000" value="1000" step="1">
-      <span>疏</span>
-      <span id="ratio-info"></span>
-    </div>
-    <div id="toggles">
-      <label><input type="checkbox" id="labels" checked> 顯示原始時間</label>
-      <button id="export" disabled title="原型未實作">匯出 MP4（原型未實作）</button>
+      <button id="export" class="button" disabled title="原型尚未實作匯出功能">匯出 MP4<span>（原型未實作）</span></button>
     </div>
   </section>
-  <aside>
-    <section class="panel" id="filters">
-      <h2>條件搜尋 <button id="reset" class="small">清除</button></h2>
-      <div class="group"><h3>類別</h3><div id="f-category" class="chips"></div></div>
-      <div class="group"><h3>顏色</h3><div id="f-color" class="chips"></div></div>
-      <div class="group"><h3>方向</h3><div id="f-direction" class="chips"></div></div>
-      <div class="group"><h3>大小</h3><div id="f-size" class="chips"></div></div>
-      <div class="group"><h3>ROI</h3>
-        <button id="roi-btn" class="small">框選區域</button>
-        <button id="roi-clear" class="small">清除 ROI</button>
-        <span id="roi-info"></span>
+
+  <aside class="side-column">
+    <section class="panel filter-panel" id="filters">
+      <div class="panel-heading">
+        <div><p class="eyebrow">縮小範圍</p><h2>篩選 Tube</h2></div>
+        <button id="reset" class="text-button" type="button">全部清除</button>
       </div>
-      <div id="match-count"></div>
+      <div class="match-summary"><strong id="match-count">—</strong><span id="match-detail">符合目前條件</span></div>
+      <div id="active-filters" class="active-filters" aria-live="polite"><span class="empty-filter">尚未套用條件</span></div>
+
+      <div class="filter-group"><h3>類別</h3><div id="f-category" class="chips"></div></div>
+      <div class="filter-group"><h3>顏色</h3><div id="f-color" class="chips"></div></div>
+      <div class="filter-group"><h3>方向</h3><div id="f-direction" class="chips"></div></div>
+      <div class="filter-group"><h3>大小</h3><div id="f-size" class="chips"></div></div>
+      <div class="filter-group roi-group">
+        <div><h3>ROI 區域</h3><p id="roi-info">尚未框選</p></div>
+        <button id="roi-clear" class="button compact" type="button" disabled>清除 ROI</button>
+      </div>
     </section>
-    <section class="panel" id="info" hidden>
-      <h2>Tube <span id="info-id"></span> <button id="info-close" class="small">關閉</button></h2>
-      <dl id="info-list"></dl>
+
+    <section class="panel help-panel" id="empty-info">
+      <div class="help-icon" aria-hidden="true">↖</div><h2>點擊 Tube 查看來源</h2>
+      <p>在濃縮畫面中點擊移動物件，即可查看屬性與原始影片片段。重疊時再次點擊同一位置可切換 Tube。</p>
+    </section>
+
+    <section class="panel info-panel" id="info" hidden>
+      <div class="panel-heading info-heading">
+        <div><p class="eyebrow">已選取</p><h2>Tube <span id="info-id"></span></h2></div>
+        <button id="info-close" class="icon-button" type="button" aria-label="關閉 Tube 資訊">×</button>
+      </div>
+      <div class="tube-nav" aria-label="切換 Tube">
+        <button id="tube-prev" class="button compact" type="button">← 上一個</button><span id="tube-position">—</span><button id="tube-next" class="button compact" type="button">下一個 →</button>
+      </div>
+      <dl id="info-list" class="info-list"></dl>
+      <div class="clip-heading"><strong>原始影片片段</strong><span id="clip-range"></span></div>
       <video id="clip" muted playsinline controls></video>
-      <p class="hint">播放原始影片中這個 Tube 前後 2 秒的片段。</p>
+      <p class="fine-print">播放 Tube 出現時間前後 2 秒；片段結束後會從頭重播。</p>
     </section>
   </aside>
 </main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="app.js"></script>
 </body>
 </html>

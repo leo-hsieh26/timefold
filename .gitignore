@@ -14,3 +14,6 @@ docs/thesis/
 # Sample videos and synopsis results (not published)
 orignail_video/
 proposed/
+
+# Dashboard screenshots contain frames of the unpublished sample videos
+prototype/dashboard/screenshots/
