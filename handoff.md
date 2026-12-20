@@ -157,7 +157,7 @@ Agent 自主完成：
 以 poppler 將論文逐頁抽成文字與頁面影像，建立頁碼對照與問題清單。
 不還原數學式排版：演算法改由作者確認定案（見 Source of Truth）。
 
-### Phase 2 — Research Understanding（進行中）
+### Phase 2 — Research Understanding（已完成，2026-12-20）
 
 1. 閱讀全文，整理系統流程、演算法、資料結構與實驗指標。
 2. 區分原始研究貢獻與可由現代技術替代的部分。
@@ -165,7 +165,7 @@ Agent 自主完成：
 4. 與作者一問一答逐一確認；關鍵決定寫成 ADR（`docs/adr/`）。
 5. 不自行假設或修改原始演算法。
 
-### Phase 3 — Design Discussion
+### Phase 3 — Design Discussion（下一步）
 
 使用 Matt Pocock Skills（https://github.com/mattpocock/skills）：
 以 `/grill-with-docs` 與作者討論，過程中同步更新 `GLOSSARY.md` 與 `docs/adr/`。
@@ -284,8 +284,17 @@ docs/thesis/
   page-images/        # 逐頁影像（110 dpi），供看圖解讀
   page-map.md         # PDF 頁 ↔ 印刷頁 ↔ 章節 ↔ 演算法／數學式／表／圖
   knowledge/overview.md  # 論文理解初稿（標註〔論文〕〔AI 解讀〕〔待確認〕）
-  issues.md           # A 抽取限制、B 論文不一致、C 待作者說明（C1–C17）
+  issues.md           # A 抽取限制、B 論文不一致、C 待作者說明（C1–C19，全部已定案）
 ```
+
+作者提供的 2015 年實作輸出（本機，不納入 git，已列入 `.gitignore`）：
+
+```
+orignail_video/       # 4 個場景的原始影片前 30 秒（Dusky、Sidewalk、Square、Two-way）
+proposed/             # 2015 年實作的濃縮結果（3 段 τ0，1 段滑桿 50%）
+```
+
+分析結果見 `knowledge/overview.md` §6。
 
 頁碼規則：正文印刷頁 = PDF 頁 − 13。
 
@@ -293,6 +302,20 @@ docs/thesis/
 
 - 前期（Phase 2–4）：mattpocock/skills，主要使用 `/grill-with-docs`。
 - 開發期（Phase 5）：pstack，主要使用 `/pstack:poteto-mode`。
+
+### Phase 2 成果
+
+C1–C19 全部定案，關鍵決定寫成 ADR，術語整理在 `GLOSSARY.md`：
+
+| ADR | 內容 | 和論文的關係 |
+|---|---|---|
+| 0001 | MO：依原始開始時間逐一放置，bbox 重疊，最早的最小值 | 照論文，修正虛擬碼筆誤 |
+| 0002 | GTS：所有 Tube 共用疏密比例 k，滑桿代表疏密 | 偏離論文的每 Tube 權重 W；已知問題待 Phase 5 實測 |
+| 0003 | 透明化貼合用遮罩重疊數當分母 | 修正論文 bbox 分母造成的矩形痕跡 |
+| 0004 | 前景用混合做法（背景濾除 + 實例分割）；保留多背景 | 取代 MCB |
+| 0005 | Tube 由多目標追蹤組成，不確定時才合併；不保留 TG | 取代軌跡投影分群（核心貢獻之一） |
+| 0006 | 資料資產：拼貼圖 + JSON，放在影片旁邊，瀏覽器即時合成 | 延續 bin 檔 + offset 的概念 |
+| 0007 | Attributes：11 個基本色名、新增類別；點擊回溯原始影片 | 顏色偏離論文；類別為新增 |
 
 ### 留到 Phase 3 討論（與 Definition of Done 有關）
 
@@ -303,11 +326,25 @@ docs/thesis/
 3. 程式語言與套件是否一併固定（例如 Python + OpenCV + ffmpeg）。
 4. Demo 影片：是否有作者自行拍攝、可以公開的影片。
 
+### 留到 Phase 3 的技術選擇（ADR 中標明延後）
+
+- 背景濾除方法、實例分割模型（含授權，例如 Ultralytics 為 AGPL-3.0）、多目標追蹤器（ADR 0004、0005）。
+- 拼貼圖的圖檔格式，建議 WebP（ADR 0006）。
+
+### 留到 Phase 4 的細節
+
+- 資料契約的檔名與欄位（ADR 0006）。
+- 大小的定義（bbox 或遮罩面積）、方向角度的定義（ADR 0007）。
+
+### 留到 Phase 5 實測
+
+- 各項門檻值：背景時段切換、追蹤斷開接回／交纏／碎片、顏色分類（以標記樣本驗收）。
+- ADR 0002 已知問題：k = 0 時開頭擁擠，用廣場場景比較兩種方案後定案。
+
 ### Next Action
 
-1. 安裝 mattpocock/skills 與 pstack，執行 `/setup-matt-pocock-skills`。
-2. 以 `/grill-with-docs` 逐一討論 `issues.md` C1–C17，從 MO（C8–C11）開始，
-   定案寫入 `docs/adr/`。
+1. 進入 Phase 3：以 `/grill-with-docs` 討論 Workflow 中 Phase 3 的範圍，
+   以及上面「留到 Phase 3」的兩組問題。
 
 ## Project Motto
 
