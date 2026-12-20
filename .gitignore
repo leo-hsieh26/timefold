@@ -10,3 +10,7 @@ __pycache__/
 
 # Raw thesis extraction (not published; only abstracted knowledge goes to GitHub)
 docs/thesis/
+
+# Sample videos and synopsis results (not published)
+orignail_video/
+proposed/
