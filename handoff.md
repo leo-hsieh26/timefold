@@ -152,30 +152,23 @@ Agent 自主完成：
 
 ## Workflow
 
-### Phase 1 — Document Extraction
+### Phase 1 — Document Extraction（已完成）
 
-1. 確認資料夾中的原始論文 PDF。
-2. 調查 GitHub 上具有一定使用量及維護活躍度的
-   PDF 解析工具或相關 Agent Skills。
-3. 比較其對中文論文、數學公式、表格、
-   虛擬碼及流程圖的處理能力。
-4. 推薦合適的工具，與作者確認後進行解析。
-5. 將論文轉換為適合 Agent 閱讀的結構化知識，
-   保留原始頁碼及圖表對應關係。
-6. 標記解析錯誤、不確定內容及缺失資訊。
+以 poppler 將論文逐頁抽成文字與頁面影像，建立頁碼對照與問題清單。
+不還原數學式排版：演算法改由作者確認定案（見 Source of Truth）。
 
-### Phase 2 — Research Understanding
+### Phase 2 — Research Understanding（進行中）
 
-1. 閱讀並理解完整論文。
-2. 整理演算法、資料結構、系統架構及實驗結果。
-3. 區分原始研究貢獻與可由現代技術替代的部分。
-4. 識別論文中未明確記載的實作細節。
+1. 閱讀全文，整理系統流程、演算法、資料結構與實驗指標。
+2. 區分原始研究貢獻與可由現代技術替代的部分。
+3. 把論文沒寫清楚、可能有誤，或需要現代化的地方列為問題（`issues.md` C 節）。
+4. 與作者一問一答逐一確認；關鍵決定寫成 ADR（`docs/adr/`）。
 5. 不自行假設或修改原始演算法。
 
 ### Phase 3 — Design Discussion
 
-調查並使用 Matt Pocock 的 Agent Skills，
-透過 grill-me 或其他適合的 Skills 與作者進行討論。
+使用 Matt Pocock Skills（https://github.com/mattpocock/skills）：
+以 `/grill-with-docs` 與作者討論，過程中同步更新 `GLOSSARY.md` 與 `docs/adr/`。
 
 討論範圍包括：
 
@@ -203,6 +196,8 @@ Agent 自主完成：
 ### Phase 5 — Skills Development
 
 根據已確認的規格建立 Skills Set。
+開發期使用 pstack（https://github.com/cursor/plugins/tree/main/pstack），
+以 `/pstack:poteto-mode` 進行實作與驗證。
 
 使用實際影片驗證 Agent 是否能夠僅依據 Skills，
 自主完成影片分析、物件資料生成、
@@ -254,7 +249,8 @@ README 應優先展示使用方式及實際成果，
 2. 不依賴論文 PDF：PDF 不在 repo 中。
    從論文整理出的演算法、數學式及資料結構，
    須濃縮成 Skills 內附的參考文件，並保留原文頁碼作為出處。
-   `docs/thesis/knowledge/` 是這些參考文件的原始素材。
+   原始素材為 `docs/thesis/`（本機、不納入 git）；
+   公開的是抽象化後的內容（ADR、GLOSSARY、Skills 參考文件）。
    引用論文內容涉及學校論文授權，須在 Phase 6 前確認。
 3. 穩定重現：Skills 須包含環境檢查（例如 Python、ffmpeg）、
    明確的資料契約，以及 Agent 可自行判斷成敗的驗收標準。
@@ -266,16 +262,6 @@ README 應優先展示使用方式及實際成果，
    只依靠 Skills，從安裝一路完成到 Dashboard 開啟，才算完成。
    此為 Phase 5 的正式驗收標準。
 
-## First Action
-
-目前只執行 Phase 1。
-
-請先確認原始論文 PDF，
-推薦適合解析本論文的 GitHub 開源工具或 Skills，
-說明推薦理由及取捨，與我確認後再開始解析。
-
-不要直接進入產品實作。
-
 ## Current Status（2026-12-20）
 
 ### 溝通
@@ -283,54 +269,30 @@ README 應優先展示使用方式及實際成果，
 - 一律使用繁體中文回覆。技術名詞與程式識別字維持原文。
 - CLAUDE.md 等討論完成後再製作。
 
-### Repository
+### Repository 與公開範圍
 
 - GitHub: https://github.com/leo-hsieh26/timefold （公開）
-- 論文 PDF 列入 `.gitignore`，不納入版本控制。
-  需自行將 PDF 放到 `docs/` 才能進行 Phase 1。
-- 論文 PDF 的公開授權留待 Phase 6 確認。
+- 不納入 git：論文 PDF（`docs/*.pdf`）與原始抽取結果（`docs/thesis/`）。
+- 只有抽象化後的內容上 GitHub：`docs/adr/`、`GLOSSARY.md`、Skills 等。
+- 論文與引用內容的公開授權留待 Phase 6 確認。
 
-### Phase 1 — PDF 檢查結果
-
-檔案：`docs/基於三維空間軌跡投影分群及物件分類之視訊濃縮技術.pdf`
-
-- Word 2013 直接輸出，Tagged PDF，共 106 頁，非掃描檔，不需要 OCR。
-- 中文內文（標楷體、新細明體）帶有 Unicode，可正確抽出。
-- 數學式為 Word 方程式（Cambria Math）：符號可抽出，
-  但分數、Σ 上下限、下標的排版會亂掉（例：式 3.10）。
-- 虛擬碼（演算法 3-x）為文字，可抽出，但縮排與下標需整理。
-- 約 330 張嵌入圖片；流程圖與示意圖的內容須看圖解讀。
-- 頁碼有偏移：論文印刷第 59 頁 = PDF 第 72 頁，需建立對照表。
-- 誌謝日期為「2014/7/30」，封面為「民國 104 年（2015）7 月 30 日」。
-  依原文記錄，標記為待確認。
-
-### Phase 1 — 決定與結果（2026-12-20）
-
-作者決定：只用 poppler 抽取文字，不使用 MinerU，也不做數學式還原或 HTML 整合版。
-理由：作者熟悉系統邏輯，數學式本身考證較薄弱，
-演算法改由一問一答的討論來定案，不需要精確還原論文排版。
-
-- 曾試裝 MinerU 4.4.6 後放棄，已刪除。參考紀錄：4.x 改用自訂授權，
-  telemetry 預設開啟，本機解析模式預設關閉（不加 `--remote` 就不會上傳）。
-- 已完成的產出（`docs/thesis/`）：
+### 本機素材（`docs/thesis/`，不納入 git）
 
 ```
 docs/thesis/
   pages/p001.md …     # 逐頁原文（pdftotext -layout），標註 PDF 頁與印刷頁
   page-images/        # 逐頁影像（110 dpi），供看圖解讀
   page-map.md         # PDF 頁 ↔ 印刷頁 ↔ 章節 ↔ 演算法／數學式／表／圖
-  issues.md           # 抽取限制、論文不一致處、待作者說明事項
+  knowledge/overview.md  # 論文理解初稿（標註〔論文〕〔AI 解讀〕〔待確認〕）
+  issues.md           # A 抽取限制、B 論文不一致、C 待作者說明（C1–C17）
 ```
 
-- 頁碼規則：正文印刷頁 = PDF 頁 − 13。
-- `docs/thesis/` 尚未 commit：repo 為公開狀態，論文授權待 Phase 6 確認。
+頁碼規則：正文印刷頁 = PDF 頁 − 13。
 
-### Phase 2 — 進行方式
+### 工具
 
-1. 閱讀全文，依章節整理系統流程，以及 MO、GTS、三維軌跡投影分群、Attributes Search 的概要。
-2. 把論文沒寫清楚、可能有誤，或需要現代化的地方，寫入 `issues.md` 的 C 節。
-3. 與作者一問一答，逐一確認。
-4. 決策紀錄標註來源：論文原文／作者說明／討論後決定，作為 Skills 的素材。
+- 前期（Phase 2–4）：mattpocock/skills，主要使用 `/grill-with-docs`。
+- 開發期（Phase 5）：pstack，主要使用 `/pstack:poteto-mode`。
 
 ### 留到 Phase 3 討論（與 Definition of Done 有關）
 
@@ -343,7 +305,9 @@ docs/thesis/
 
 ### Next Action
 
-開始 Phase 2：閱讀全文，整理概要與問題清單，再與作者逐一討論。
+1. 安裝 mattpocock/skills 與 pstack，執行 `/setup-matt-pocock-skills`。
+2. 以 `/grill-with-docs` 逐一討論 `issues.md` C1–C17，從 MO（C8–C11）開始，
+   定案寫入 `docs/adr/`。
 
 ## Project Motto
 
