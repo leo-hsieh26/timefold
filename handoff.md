@@ -348,6 +348,54 @@ uv run python serve.py ../orignail_video/sample_Two-way.timefold  # http://127.0
 
 原型尚未驗證：擁擠場景（廣場）的追蹤、完整長度影片的效能（MO 計算量、瀏覽器載入量）、多個背景時段的切換。
 
+### 前景比較實驗（2026-12-20，技術選擇第 2、3 題）
+
+作者結論：論文貢獻的部分沒有障礙，**關鍵在前景與背景的分離**。因此先做比較實驗。
+
+**MCB 的背景（作者說明，`issues.md` E8–E10）**
+- 作者是 Guo 實驗室的學生；MCB 以 Kim 等人 2005 年的碼簿思想直接做成多層：
+  16×16 → 8×8 → 4×4 → 像素，區塊比對成功就判為背景、不再往下。沒有程式碼，參數只有論文 p.31 腳註。
+- 致命前提：只用開頭的幀訓練，開頭就存在的物件會被學成背景。
+  整合方式：**改用整段影片抽樣訓練**（離線分析拿得到整段影片），再排除分割模型標出的物件像素。
+- 重寫版 `prototype/mcb.py`：Kim 2005 為基礎；λc、λp、η、updatepixel 的意義與「假前景移除模型」是推測（程式中標 [AI guess]）。
+
+**比較一：背景濾除方法**（`prototype/bench_foreground.py`，四個樣本場景各 5 幀）
+
+| 方法 | 品質 | CPU／幀 |
+|---|---|---|
+| MOG2 | 開頭雜點多、深色車破洞 | 1.5 ms |
+| GSOC（SuBSENSE 類；pybgs 需 cmake 編譯，改用 OpenCV contrib） | 輪廓完整但帶影子 | 25 ms |
+| MCB 開頭訓練（2015） | 背景最乾淨；深色物件中空（錐狀模型判為陰影）、人身上方塊狀破洞 | 4 ms |
+| MCB 整段抽樣訓練 | 同上，沒有鬼影 | 4 ms |
+| **MCB 整段抽樣 + RF-DETR Seg（混合，ADR 0004）** | **四個場景都最好**：輪廓完整、無破洞、無影子 | 4 ms + 分割 |
+
+模擬「黑車在開頭停 3 秒後開走」：MCB 開頭訓練留下鬼影超過 8 秒；整段抽樣訓練沒有鬼影。
+
+**比較二：分割模型與執行範圍**（`prototype/bench_seg.py`，每一幀實際執行）
+- 品質：Nano、Small、Medium 幾乎相同，都能補滿 MCB 的破洞 → **選 Nano 即可**。
+- CPU 每張全畫面：Nano 180–290 ms、Small 250–450 ms、Medium 370–550 ms（CoreML 沒有比較快）。
+- 「只跑移動區域」（每個移動區塊各裁一次）：30 秒影片 Nano 需 108–254 秒，約影片長度 4–8 倍；
+  廣場人群分散時，一幀要跑好幾次，反而比每幀全畫面慢。偶爾切到邊緣的物件。
+- **結論：品質已定（MCB 整段抽樣 + Nano 混合），速度還要再降。**
+
+**模型檔與環境**
+- 模型放 `prototype/.models/`（不納入 git）：
+  - `rfdetr-seg-nano.onnx`、`rfdetr-seg-small.onnx`：用官方權重自行轉出（暫存環境 `uv venv` +
+    `uv pip install "rfdetr[onnx]"`（rfdetr 2.16.0），`RFDETRSegNano().export(output_dir=...)`）。
+  - `rf_detr_seg_medium_v1.onnx`：Hugging Face 社群轉檔 `davidkodar/rf-detr-seg-medium-onnx`（SHA-256 已比對）。
+- 原型環境改為 `opencv-contrib-python-headless`（GSOC 需要），並加入 `onnxruntime`。PyTorch 只在轉檔的暫存環境，不在原型環境。
+- 比較圖與報告在 `orignail_video/foreground_bench/`（含影片畫面，不納入 git）：
+  `sample_*.jpg`、`static_start_test.jpg`、`seg_sample_*.jpg`、`report.json`、`seg_report.json`。
+
+執行：
+
+```
+cd prototype
+uv run python bench_foreground.py ../orignail_video/sample_*.avi --out ../orignail_video/foreground_bench
+uv run python bench_seg.py ../orignail_video/sample_*.avi --out ../orignail_video/foreground_bench \
+  --test-frames ../orignail_video/foreground_bench/report.json      # 約 20 分鐘
+```
+
 ### 留到 Phase 3 討論（與 Definition of Done 有關）
 
 1. 至少要支援並實測哪些 Agent：只支援 Claude Code，
@@ -359,8 +407,9 @@ uv run python serve.py ../orignail_video/sample_Two-way.timefold  # http://127.0
 ### 留到 Phase 3 的技術選擇（共 9 題）
 
 1. 程式語言與執行環境：建議 Python 3.11+、uv、PyAV（原型已驗證 uv）。
-2. 背景濾除方法：MCB 重寫、SuBSENSE／PAWCS、或 MOG2 + 分割補足（ADR 0004）。**最優先**。
-3. 實例分割模型：建議 RF-DETR Seg（Apache 2.0，ONNX，CPU 速度待測）；Ultralytics 為 AGPL-3.0。含模型檔的下載與存放。
+2. 背景濾除方法：**實驗結果傾向 MCB 整段抽樣訓練**（見「前景比較實驗」），待作者正式定案。
+3. 實例分割模型：**實驗結果傾向 RF-DETR Seg Nano**（Apache 2.0，ONNX）；Ultralytics 為 AGPL-3.0。
+   未定：加速方式（見 Next Action）、模型檔的下載與存放（自行轉檔或使用者端轉檔）。
 4. 多目標追蹤器：Roboflow `trackers`（Apache 2.0）或自寫；ADR 0005 三條規則都要自行實作。
 5. MO 的 Python 與瀏覽器兩份實作如何保證一致（ADR 0007 篩選後重跑 MO）。
 6. MO 的計算精度：原型的 1/4 網格是否足夠。
@@ -368,8 +417,7 @@ uv run python serve.py ../orignail_video/sample_Two-way.timefold  # http://127.0
 8. Dashboard GPU 技術：原型 WebGL2 已驗證；或 WebGPU。
 9. 本機服務：原型為 Python 內建 HTTP 服務（支援 Range），待確認。
 
-第 2、3 題建議以**前景方法比較實驗**定案：在樣本影片的困難片段（影子、車窗、相連車輛、行人群聚）
-並排比較 MOG2、MCB、SuBSENSE／PAWCS、背景濾除 + 實例分割，記錄 CPU 速度，由作者判斷。
+第 2、3 題已做前景比較實驗，品質已有結論，速度仍待改善。
 
 ### 留到 Phase 4 的細節
 
@@ -383,8 +431,13 @@ uv run python serve.py ../orignail_video/sample_Two-way.timefold  # http://127.0
 
 ### Next Action
 
-1. 前景方法比較實驗（技術選擇第 2、3 題）：待作者確認是否進行、是否納入 MCB，
-   以及是否有 2015 年的 MCB 參數設定。
+1. **分割加速**（技術選擇第 3 題，等作者選擇；上一個視窗的建議是 A + B）：
+   - A. 一幀最多跑一次：所有移動區域合併成一個框，框太大就跑全畫面（解決廣場變慢）。
+   - B. 每隔幾幀跑一次分割（先試 3 幀、5 幀），中間幀沿用前一次的遮罩並與 MCB 遮罩對齊。
+     風險：快速變形（行人擺手）時對不準。
+   - C. int8 量化（OpenVINO 有現成版本），品質要重新確認。
+   目標：處理時間降到影片長度的 1–2 倍。用 `bench_seg.py` 的方式驗證，比較圖交作者判斷。
+   之後把「MCB 整段抽樣 + Nano 混合」接進 `analyze.py`，重跑原型 Dashboard 看實際合成畫面。
 2. 其餘技術選擇（第 1、4–9 題），一題一題討論。
 3. 「留到 Phase 3 討論」的 Definition of Done 問題（支援的 Agent、Demo 影片等）。
 

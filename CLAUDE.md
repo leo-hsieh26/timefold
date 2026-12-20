@@ -10,7 +10,7 @@
 
 `docs/thesis/` 只存在本機，不納入 git。
 
-`prototype/` 是驗證概念的原型，不是參考實作；執行方式見 `handoff.md`「Phase 3 成果」。
+`prototype/` 是驗證概念的原型，不是參考實作；執行方式見 `handoff.md`「Phase 3 成果」與「前景比較實驗」。
 樣本影片、產生的資料資產與含影片畫面的截圖都不可公開（已列入 `.gitignore`）。
 
 ## Agent skills

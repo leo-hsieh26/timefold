@@ -17,3 +17,6 @@ proposed/
 
 # Dashboard screenshots contain frames of the unpublished sample videos
 prototype/dashboard/screenshots/
+
+# Downloaded model weights
+prototype/.models/
