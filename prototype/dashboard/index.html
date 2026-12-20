@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>TimeFold</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>TimeFold <span class="motto">Don't fast-forward time. Fold it.</span></h1>
+  <div id="source-info"></div>
+</header>
+<main>
+  <section id="stage-wrap">
+    <div id="stage">
+      <canvas id="gl"></canvas>
+      <canvas id="overlay"></canvas>
+    </div>
+    <div id="transport">
+      <button id="play">⏸</button>
+      <input id="scrub" type="range" min="0" max="100" value="0" step="1">
+      <span id="clock">0 / 0</span>
+      <label>速度
+        <select id="speed">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+          <option value="2">2×</option><option value="4">4×</option>
+        </select>
+      </label>
+    </div>
+    <div id="density">
+      <span>密</span>
+      <input id="ratio" type="range" min="0" max="1000" value="1000" step="1">
+      <span>疏</span>
+      <span id="ratio-info"></span>
+    </div>
+    <div id="toggles">
+      <label><input type="checkbox" id="labels" checked> 顯示原始時間</label>
+      <button id="export" disabled title="原型未實作">匯出 MP4（原型未實作）</button>
+    </div>
+  </section>
+  <aside>
+    <section class="panel" id="filters">
+      <h2>條件搜尋 <button id="reset" class="small">清除</button></h2>
+      <div class="group"><h3>類別</h3><div id="f-category" class="chips"></div></div>
+      <div class="group"><h3>顏色</h3><div id="f-color" class="chips"></div></div>
+      <div class="group"><h3>方向</h3><div id="f-direction" class="chips"></div></div>
+      <div class="group"><h3>大小</h3><div id="f-size" class="chips"></div></div>
+      <div class="group"><h3>ROI</h3>
+        <button id="roi-btn" class="small">框選區域</button>
+        <button id="roi-clear" class="small">清除 ROI</button>
+        <span id="roi-info"></span>
+      </div>
+      <div id="match-count"></div>
+    </section>
+    <section class="panel" id="info" hidden>
+      <h2>Tube <span id="info-id"></span> <button id="info-close" class="small">關閉</button></h2>
+      <dl id="info-list"></dl>
+      <video id="clip" muted playsinline controls></video>
+      <p class="hint">播放原始影片中這個 Tube 前後 2 秒的片段。</p>
+    </section>
+  </aside>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
