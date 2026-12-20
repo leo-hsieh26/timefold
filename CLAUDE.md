@@ -5,10 +5,13 @@
 每次開新對話，先把下面三份文件完整讀完，再開始工作：
 
 1. `handoff.md`：專案目標、Source of Truth、Workflow、限制與目前狀態。
-2. `docs/thesis/issues.md`：抽取限制（A）、論文不一致（B）、待作者說明（C1–C17）。
+2. `docs/thesis/issues.md`：抽取限制（A）、論文不一致（B）、作者說明（C1–C19，已定案）、Phase 3 設計決定（D）、原型回饋（E）。
 3. `docs/thesis/knowledge/overview.md`：論文理解初稿，標有〔論文〕〔AI 解讀〕〔待確認〕。
 
 `docs/thesis/` 只存在本機，不納入 git。
+
+`prototype/` 是驗證概念的原型，不是參考實作；執行方式見 `handoff.md`「Phase 3 成果」。
+樣本影片、產生的資料資產與含影片畫面的截圖都不可公開（已列入 `.gitignore`）。
 
 ## Agent skills
 

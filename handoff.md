@@ -166,7 +166,7 @@ Agent 自主完成：
 4. 與作者一問一答逐一確認；關鍵決定寫成 ADR（`docs/adr/`）。
 5. 不自行假設或修改原始演算法。
 
-### Phase 3 — Design Discussion（下一步）
+### Phase 3 — Design Discussion（進行中）
 
 使用 Matt Pocock Skills（https://github.com/mattpocock/skills）：
 以 `/grill-with-docs` 與作者討論，過程中同步更新 `GLOSSARY.md` 與 `docs/adr/`。
@@ -310,12 +310,43 @@ C1–C19 全部定案，關鍵決定寫成 ADR，術語整理在 `GLOSSARY.md`�
 | ADR | 內容 | 和論文的關係 |
 |---|---|---|
 | 0001 | MO：依原始開始時間逐一放置，bbox 重疊，最早的最小值 | 照論文，修正虛擬碼筆誤 |
-| 0002 | GTS：所有 Tube 共用疏密比例 k，滑桿代表疏密 | 偏離論文的每 Tube 權重 W；已知問題待 Phase 5 實測 |
+| 0002 | GTS：所有 Tube 共用疏密比例 k，滑桿代表疏密 | 偏離論文的每 Tube 權重 W；k = 0 擁擠問題經原型實測後維持 |
 | 0003 | 透明化貼合用遮罩重疊數當分母 | 修正論文 bbox 分母造成的矩形痕跡 |
 | 0004 | 前景用混合做法（背景濾除 + 實例分割）；保留多背景 | 取代 MCB |
 | 0005 | Tube 由多目標追蹤組成，不確定時才合併；不保留 TG | 取代軌跡投影分群（核心貢獻之一） |
 | 0006 | 資料資產：拼貼圖 + JSON，放在影片旁邊，瀏覽器即時合成 | 延續 bin 檔 + offset 的概念 |
-| 0007 | Attributes：11 個基本色名、新增類別；點擊回溯原始影片 | 顏色偏離論文；類別為新增 |
+| 0007 | Attributes：11 個基本色名、新增類別；點擊回溯原始影片；篩選後重跑 MO；原始時間標籤 | 顏色偏離論文；類別、重跑 MO、時間標籤為新增 |
+
+### Phase 3 成果（進行中）
+
+- ADR 0008：Skills 拆分為一個總入口 + 分析、排列、Dashboard 三個子 skill；
+  每個 skill 附規格 + 參考實作 + 驗證腳本，決定後即定案（D1–D4，見 `issues.md` D 節）。
+- **端到端原型**（`prototype/`，2026-12-20）：用 `orignail_video/sample_Two-way.avi`
+  從分析一路跑到 Dashboard，證明整條生產線可行。
+  - 這是驗證概念的原型，**不是參考實作**：前景只用 MOG2、追蹤器為簡易 IoU 版、
+    MO 用縮小 4 倍的網格、沒有匯出 MP4。
+  - 結果：900 幀 → 20 個 Tube；τ0 = 45、τ_end = 171；ADR 0002 驗收條件通過；
+    分析 8.2 秒、MO 0.5 秒（Apple M2，只用 CPU）。
+  - Dashboard 的 UX/UI 由 Codex 依 `CODEX_TASK_dashboard_ux.md` 優化（合成、GTS、選取規則未變）。
+  - 原型回饋 E1–E7 記在 `issues.md` E 節，已寫回 ADR 0002、0006、0007。
+- **作者結論**：論文貢獻的部分（MO、GTS、透明化貼合、Attributes、點擊回溯）
+  照 ADR 實作沒有障礙；**真正的關鍵在前景與背景的分離**。
+  原型的遮罩破洞、影子、Tube 斷開或相連、顏色誤判，根源都在前景品質；
+  目前 MOG2 的品質也不如 2015 年使用的多層碼簿（MCB）。
+
+執行原型：
+
+```
+cd prototype
+uv run python analyze.py ../orignail_video/sample_Two-way.avi   # 產生 sample_Two-way.timefold/
+uv run python arrange.py ../orignail_video/sample_Two-way.timefold
+uv run python serve.py ../orignail_video/sample_Two-way.timefold  # http://127.0.0.1:8765/
+```
+
+驗證截圖：設定 `TIMEFOLD_SHOT_DIR` 後，網址加 `?shot=<名稱>&t=<幀>&k=<0~1>`（可加 `&sel=`、`&color=`）。
+截圖含樣本影片畫面，不納入 git。
+
+原型尚未驗證：擁擠場景（廣場）的追蹤、完整長度影片的效能（MO 計算量、瀏覽器載入量）、多個背景時段的切換。
 
 ### 留到 Phase 3 討論（與 Definition of Done 有關）
 
@@ -325,10 +356,20 @@ C1–C19 全部定案，關鍵決定寫成 ADR，術語整理在 `GLOSSARY.md`�
 3. 程式語言與套件是否一併固定（例如 Python + OpenCV + ffmpeg）。
 4. Demo 影片：是否有作者自行拍攝、可以公開的影片。
 
-### 留到 Phase 3 的技術選擇（ADR 中標明延後）
+### 留到 Phase 3 的技術選擇（共 9 題）
 
-- 背景濾除方法、實例分割模型（含授權，例如 Ultralytics 為 AGPL-3.0）、多目標追蹤器（ADR 0004、0005）。
-- 拼貼圖的圖檔格式，建議 WebP（ADR 0006）。
+1. 程式語言與執行環境：建議 Python 3.11+、uv、PyAV（原型已驗證 uv）。
+2. 背景濾除方法：MCB 重寫、SuBSENSE／PAWCS、或 MOG2 + 分割補足（ADR 0004）。**最優先**。
+3. 實例分割模型：建議 RF-DETR Seg（Apache 2.0，ONNX，CPU 速度待測）；Ultralytics 為 AGPL-3.0。含模型檔的下載與存放。
+4. 多目標追蹤器：Roboflow `trackers`（Apache 2.0）或自寫；ADR 0005 三條規則都要自行實作。
+5. MO 的 Python 與瀏覽器兩份實作如何保證一致（ADR 0007 篩選後重跑 MO）。
+6. MO 的計算精度：原型的 1/4 網格是否足夠。
+7. 拼貼圖圖檔格式：原型 WebP 已驗證，待確認。
+8. Dashboard GPU 技術：原型 WebGL2 已驗證；或 WebGPU。
+9. 本機服務：原型為 Python 內建 HTTP 服務（支援 Range），待確認。
+
+第 2、3 題建議以**前景方法比較實驗**定案：在樣本影片的困難片段（影子、車窗、相連車輛、行人群聚）
+並排比較 MOG2、MCB、SuBSENSE／PAWCS、背景濾除 + 實例分割，記錄 CPU 速度，由作者判斷。
 
 ### 留到 Phase 4 的細節
 
@@ -338,12 +379,14 @@ C1–C19 全部定案，關鍵決定寫成 ADR，術語整理在 `GLOSSARY.md`�
 ### 留到 Phase 5 實測
 
 - 各項門檻值：背景時段切換、追蹤斷開接回／交纏／碎片、顏色分類（以標記樣本驗收）。
-- ADR 0002 已知問題：k = 0 時開頭擁擠，用廣場場景比較兩種方案後定案。
+- 顏色分類門檻（原型中銀色車被分為「白」，E5）。
 
 ### Next Action
 
-1. 進入 Phase 3：以 `/grill-with-docs` 討論 Workflow 中 Phase 3 的範圍，
-   以及上面「留到 Phase 3」的兩組問題。
+1. 前景方法比較實驗（技術選擇第 2、3 題）：待作者確認是否進行、是否納入 MCB，
+   以及是否有 2015 年的 MCB 參數設定。
+2. 其餘技術選擇（第 1、4–9 題），一題一題討論。
+3. 「留到 Phase 3 討論」的 Definition of Done 問題（支援的 Agent、Demo 影片等）。
 
 ## Project Motto
 
